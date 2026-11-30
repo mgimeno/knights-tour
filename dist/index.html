@@ -22,22 +22,26 @@
 
   <style>
     :root {
+      color-scheme: light;
       --bg: #eef2f7;
       --surface: #ffffff;
       --surface-soft: #f7fafc;
       --ink: #172033;
-      --muted: #5b6b82;
+      --muted: #43526a;
       --line: #d9e2ec;
+      --control-border: #5f7389;
       --brand: #102a43;
       --brand-soft: #183a59;
       --accent: #00a676;
+      --accent-hover: #2ed3a0;
       --accent-soft: #e5f8ee;
+      --focus: #007a57;
       --danger: #c2413d;
       --danger-soft: #fff0ef;
       --warning: #f2b84b;
       --shadow: 0 18px 45px rgba(16, 42, 67, 0.12);
       --radius: 8px;
-      --cell-size: 38px;
+      --cell-size: 2.375rem;
     }
 
     * {
@@ -73,28 +77,45 @@
       font-weight: 800;
       letter-spacing: 0;
       padding: 0 18px;
+      cursor: pointer;
+      touch-action: manipulation; /* fast taps on Next move must not zoom the page */
       transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
     }
 
-    button:hover:not(:disabled) {
-      background: var(--accent);
-      color: var(--brand);
-      cursor: pointer;
-      transform: translateY(-1px);
-      box-shadow: 0 10px 24px rgba(0, 166, 118, 0.2);
+    /* Touch screens keep :hover after a tap, so only use it where hovering is real. */
+    @media (hover: hover) {
+      button:hover:not([aria-disabled="true"]) {
+        background: var(--accent-hover);
+        color: var(--brand);
+        transform: translateY(-1px);
+        box-shadow: 0 10px 24px rgba(0, 166, 118, 0.2);
+      }
     }
 
-    button:focus-visible,
-    input:focus-visible,
-    select:focus-visible,
-    a:focus-visible {
-      outline: 3px solid rgba(0, 166, 118, 0.32);
+    :focus-visible {
+      outline: 3px solid var(--focus);
       outline-offset: 2px;
     }
 
-    button:disabled {
-      cursor: wait;
+    /* aria-disabled keeps the button focusable, so keyboard focus is never lost. */
+    button[aria-disabled="true"] {
+      cursor: not-allowed;
       opacity: 0.62;
+    }
+
+    #solve-button[aria-disabled="true"] {
+      cursor: wait;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     [hidden] {
@@ -208,6 +229,12 @@
       background: var(--surface-soft);
     }
 
+    .preview {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+    }
+
     .description {
       max-width: 32rem;
       margin-bottom: 0;
@@ -226,14 +253,15 @@
       border: 0;
     }
 
+    /* The space goes on the legend: Safari drops the margin of a heading inside it. */
     legend {
       display: block;
       margin-bottom: 18px;
       padding: 0;
-      font-size: 1rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+    }
+
+    legend h2 {
+      margin: 0;
     }
 
     .form-grid {
@@ -244,7 +272,28 @@
 
     .form-item {
       display: grid;
+      align-content: start;
       gap: 7px;
+    }
+
+    .label-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0 8px;
+    }
+
+    .field-hint {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .field-error {
+      margin: 0;
+      color: #8f2522;
+      font-size: 0.875rem;
+      font-weight: 700;
     }
 
     .form-item--wide {
@@ -261,7 +310,7 @@
     select {
       width: 100%;
       min-height: 44px;
-      border: 1px solid var(--line);
+      border: 1px solid var(--control-border);
       border-radius: 7px;
       background: #ffffff;
       color: var(--ink);
@@ -271,7 +320,7 @@
 
     input:hover,
     select:hover {
-      border-color: #9fb3c8;
+      border-color: var(--brand);
     }
 
     select {
@@ -289,8 +338,8 @@
       padding-right: 44px;
     }
 
-    input:invalid {
-      border-color: rgba(194, 65, 61, 0.72);
+    input[aria-invalid="true"] {
+      border: 2px solid var(--danger);
       background: var(--danger-soft);
     }
 
@@ -305,19 +354,21 @@
 
     .button-secondary {
       background: #ffffff;
-      border-color: var(--line);
+      border-color: var(--control-border);
       color: var(--brand);
     }
 
-    .button-secondary:hover:not(:disabled) {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--brand);
-      box-shadow: none;
+    @media (hover: hover) {
+      .button-secondary:hover:not([aria-disabled="true"]) {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--brand);
+        box-shadow: none;
+      }
     }
 
     .notice {
-      margin-top: 16px;
+      margin: 16px 0 0;
       border-radius: var(--radius);
       padding: 12px 14px;
       font-weight: 750;
@@ -356,10 +407,16 @@
       font-size: 1.1rem;
     }
 
+    /* Focused by script for screen readers. It is not a control, so it needs no ring. */
+    .result-title:focus {
+      outline: none;
+    }
+
     .summary-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(95px, 1fr));
       gap: 10px;
+      margin: 0;
     }
 
     .summary-item {
@@ -368,24 +425,55 @@
       padding-left: 9px;
     }
 
-    .summary-item span {
-      display: block;
+    .summary-item dt {
       color: var(--muted);
       font-size: 0.76rem;
       font-weight: 800;
       text-transform: uppercase;
     }
 
-    .summary-item strong {
-      display: block;
+    .summary-item dd {
+      margin: 0;
       overflow-wrap: anywhere;
       color: var(--ink);
       font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .replay-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+    }
+
+    .replay-position {
+      margin: 0;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .replay-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    #play-toggle {
+      min-width: 6.5rem;
+    }
+
+    .board-shell:focus-visible {
+      outline-offset: -3px;
     }
 
     .board-shell {
+      max-height: max(22rem, 75vh);
       overflow: auto;
-      padding: 18px;
       background:
         linear-gradient(90deg, rgba(16, 42, 67, 0.06) 1px, transparent 1px),
         linear-gradient(180deg, rgba(16, 42, 67, 0.06) 1px, transparent 1px),
@@ -393,34 +481,63 @@
       background-size: 28px 28px;
     }
 
-    #board {
-      display: grid;
+    /* Padding lives here, not on the scroller, so sticky labels sit flush with its edges. */
+    .board-padding {
+      position: relative;
       width: max-content;
+      min-width: 100%;
+      padding: 18px;
+    }
+
+    /* Stays display: table. Changing it can drop table semantics in screen readers.
+       Fixed layout sizes columns from the first row only, which keeps large boards fast. */
+    #board {
+      --digit-scale: 0.38;
+      box-sizing: content-box;
+      width: calc(var(--cell-size) * var(--board-columns));
+      table-layout: fixed;
       margin: 0 auto;
       border: 1px solid #90a4b8;
+      border-collapse: separate;
+      border-spacing: 0;
       border-radius: 6px;
       background: #90a4b8;
       box-shadow: 0 14px 34px rgba(16, 42, 67, 0.16);
     }
 
+    #board[data-digits="3"] {
+      --digit-scale: 0.34;
+    }
+
+    #board[data-digits="4"] {
+      --cell-size: 2.75rem;
+      --digit-scale: 0.3;
+    }
+
+    #board[data-digits="5"] {
+      --cell-size: 2.75rem;
+      --digit-scale: 0.25;
+    }
+
     .cell {
-      position: relative;
-      display: grid;
-      place-items: center;
       width: var(--cell-size);
       height: var(--cell-size);
+      padding: 0;
       border: 0;
       border-right: 1px solid rgba(16, 42, 67, 0.12);
       border-bottom: 1px solid rgba(16, 42, 67, 0.12);
-      overflow: hidden;
       color: #23384d;
       background: #f9fbfd;
-      font-size: clamp(0.48rem, calc(var(--cell-size) * 0.25), 0.76rem);
+      font-size: calc(var(--cell-size) * var(--digit-scale));
       font-weight: 800;
       line-height: 1;
       text-align: center;
+      vertical-align: middle;
+    }
+
+    /* Only small boards: thousands of simultaneous transitions would drop frames. */
+    .board--smooth .cell {
       transition: background-color 120ms ease, color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
-      user-select: none;
     }
 
     .cell--dark {
@@ -430,24 +547,40 @@
     .cell--label {
       color: #ffffff;
       background: var(--brand-soft);
-      font-size: 0.72rem;
+      font-size: 0.8rem;
     }
 
-    .cell--corner {
+    /* Row and column numbers stay visible while a large board scrolls. */
+    thead .cell--label {
+      position: sticky;
+      z-index: 3;
+      top: 0;
+    }
+
+    tbody .cell--label {
+      position: sticky;
+      z-index: 2;
+      left: 0;
+    }
+
+    thead .cell--corner {
+      z-index: 4;
+      left: 0;
       background:
         linear-gradient(135deg, var(--brand-soft) 0 48%, var(--accent) 49% 52%, var(--brand-soft) 53% 100%);
     }
 
     .cell--used {
       color: #ffffff;
-      background: #446272;
+      background: #3c5a6a;
     }
 
     .cell--used.cell--dark {
-      background: #395766;
+      background: #2f4d5c;
     }
 
-    .cell--active {
+    .cell.cell--active {
+      position: relative;
       z-index: 1;
       color: transparent;
       background-color: var(--warning);
@@ -457,6 +590,33 @@
       background-size: 72%;
       box-shadow: inset 0 0 0 2px rgba(16, 42, 67, 0.22), 0 4px 12px rgba(16, 42, 67, 0.22);
       transform: scale(1.05);
+    }
+
+    /* No color transition: the move number must not show through the knight as it lands. */
+    .board--smooth .cell--active {
+      transition-property: background-color, transform, box-shadow;
+    }
+
+    .move-list {
+      padding: 6px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .move-list summary {
+      width: fit-content;
+      padding: 10px 4px;
+      color: var(--brand);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .move-list ol {
+      margin: 0 0 12px;
+      padding: 0;
+      columns: 13rem;
+      list-style-position: inside;
+      font-variant-numeric: tabular-nums;
     }
 
     .profile-link-container {
@@ -503,7 +663,8 @@
       transition: transform 180ms ease;
     }
 
-    .profile-link:hover .profile-link__text::after {
+    .profile-link:hover .profile-link__text::after,
+    .profile-link:focus-visible .profile-link__text::after {
       transform: scaleX(1);
     }
 
@@ -532,7 +693,7 @@
 
     @media (max-width: 560px) {
       :root {
-        --cell-size: 32px;
+        --cell-size: 2rem;
       }
 
       .app-header__inner,
@@ -556,8 +717,75 @@
         padding: 18px;
       }
 
-      .board-shell {
+      .result-toolbar,
+      .replay-bar,
+      .move-list {
+        padding-inline: 14px;
+      }
+
+      .replay-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+
+      .replay-buttons button {
+        padding: 6px 8px;
+      }
+
+      .board-padding {
         padding: 12px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      :root {
+        --cell-size: 1.8rem;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-contrast: more) {
+      :root {
+        --muted: var(--ink);
+        --line: var(--control-border);
+        --control-border: var(--brand);
+      }
+    }
+
+    /* Windows High Contrast: custom colors and gradients are removed, so restore the cues. */
+    @media (forced-colors: active) {
+      select {
+        appearance: auto;
+        -webkit-appearance: auto;
+        padding-right: 10px;
+      }
+
+      button {
+        border-color: ButtonText;
+      }
+
+      button[aria-disabled="true"] {
+        border-color: GrayText;
+        color: GrayText;
+        opacity: 1;
+      }
+
+      :focus-visible {
+        outline-color: Highlight;
+      }
+
+      .brand-mark {
+        forced-color-adjust: none;
+      }
+
+      .cell.cell--active {
+        forced-color-adjust: none;
+        color: HighlightText;
+        background: Highlight;
       }
     }
 
@@ -588,35 +816,58 @@
   <main class="app-shell">
     <section id="start-screen" class="screen start-layout" aria-labelledby="options-heading">
       <div class="intro-panel">
-        <img class="tour-preview" src="images/knights-tour.gif" alt="Animated knight moving across a board" width="220" height="220" decoding="async">
+        <div class="preview">
+          <!-- The still frame replaces the GIF when motion is reduced or the user pauses it. -->
+          <picture>
+            <source id="preview-source" srcset="images/knights-tour-still.png" media="(prefers-reduced-motion: reduce)">
+            <img class="tour-preview" src="images/knights-tour.gif" alt="Example: a knight visiting the squares of a 5 by 5 board" width="220" height="220" decoding="async">
+          </picture>
+          <button type="button" id="preview-toggle" class="button-secondary">Pause animation</button>
+        </div>
         <p class="description">
           A knight's tour visits every square on a chessboard exactly once.
         </p>
       </div>
 
-      <form id="options-form" class="options-panel">
+      <form id="options-form" class="options-panel" novalidate>
         <fieldset>
-          <legend id="options-heading">Options</legend>
+          <legend><h2 id="options-heading">Options</h2></legend>
 
           <div class="form-grid">
             <div class="form-item">
-              <label for="numRows">Rows</label>
-              <input type="number" min="1" max="100" step="1" inputmode="numeric" id="numRows" value="8" required>
+              <div class="label-row">
+                <label for="numRows">Rows</label>
+                <span id="numRows-hint" class="field-hint">1 to 100</span>
+              </div>
+              <input type="number" min="1" max="100" step="1" inputmode="numeric" autocomplete="off" id="numRows" value="8" required aria-describedby="numRows-hint numRows-error">
+              <p id="numRows-error" class="field-error" hidden></p>
             </div>
 
             <div class="form-item">
-              <label for="numColumns">Columns</label>
-              <input type="number" min="1" max="100" step="1" inputmode="numeric" id="numColumns" value="8" required>
+              <div class="label-row">
+                <label for="numColumns">Columns</label>
+                <span id="numColumns-hint" class="field-hint">1 to 100</span>
+              </div>
+              <input type="number" min="1" max="100" step="1" inputmode="numeric" autocomplete="off" id="numColumns" value="8" required aria-describedby="numColumns-hint numColumns-error">
+              <p id="numColumns-error" class="field-error" hidden></p>
             </div>
 
             <div class="form-item">
-              <label for="startRowIndex">Start row</label>
-              <input type="number" min="1" max="8" step="1" inputmode="numeric" id="startRowIndex" value="1" required>
+              <div class="label-row">
+                <label for="startRowIndex">Start row</label>
+                <span id="startRowIndex-hint" class="field-hint">1 to 8</span>
+              </div>
+              <input type="number" min="1" max="8" step="1" inputmode="numeric" autocomplete="off" id="startRowIndex" value="1" required aria-describedby="startRowIndex-hint startRowIndex-error">
+              <p id="startRowIndex-error" class="field-error" hidden></p>
             </div>
 
             <div class="form-item">
-              <label for="startColumnIndex">Start column</label>
-              <input type="number" min="1" max="8" step="1" inputmode="numeric" id="startColumnIndex" value="1" required>
+              <div class="label-row">
+                <label for="startColumnIndex">Start column</label>
+                <span id="startColumnIndex-hint" class="field-hint">1 to 8</span>
+              </div>
+              <input type="number" min="1" max="8" step="1" inputmode="numeric" autocomplete="off" id="startColumnIndex" value="1" required aria-describedby="startColumnIndex-hint startColumnIndex-error">
+              <p id="startColumnIndex-error" class="field-error" hidden></p>
             </div>
 
             <div class="form-item form-item--wide">
@@ -628,13 +879,21 @@
             </div>
 
             <div class="form-item">
-              <label for="maxProcessingTimeInSeconds">Max thinking time (seconds)</label>
-              <input type="number" min="1" max="120" step="1" inputmode="numeric" id="maxProcessingTimeInSeconds" value="5" required>
+              <div class="label-row">
+                <label for="maxProcessingTimeInSeconds">Max thinking time (seconds)</label>
+                <span id="maxProcessingTimeInSeconds-hint" class="field-hint">1 to 300</span>
+              </div>
+              <input type="number" min="1" max="300" step="1" inputmode="numeric" autocomplete="off" id="maxProcessingTimeInSeconds" value="5" required aria-describedby="maxProcessingTimeInSeconds-hint maxProcessingTimeInSeconds-error">
+              <p id="maxProcessingTimeInSeconds-error" class="field-error" hidden></p>
             </div>
 
             <div class="form-item">
-              <label for="showSolutionDelay">Delay between moves (ms)</label>
-              <input type="number" min="0" max="5000" step="1" inputmode="numeric" id="showSolutionDelay" value="100" required>
+              <div class="label-row">
+                <label for="showSolutionDelay">Delay between moves (ms)</label>
+                <span id="showSolutionDelay-hint" class="field-hint">0 to 5000</span>
+              </div>
+              <input type="number" min="0" max="5000" step="1" inputmode="numeric" autocomplete="off" id="showSolutionDelay" value="100" required aria-describedby="showSolutionDelay-hint showSolutionDelay-error">
+              <p id="showSolutionDelay-error" class="field-error" hidden></p>
             </div>
           </div>
 
@@ -644,52 +903,74 @@
           </div>
         </fieldset>
 
-        <div id="info" class="notice notice--info" role="status" aria-live="polite" hidden></div>
-        <div id="error" class="notice notice--error" role="alert" hidden></div>
+        <!-- Updates 10 times per second, so it is visual only. #live-status speaks for it. -->
+        <p id="info" class="notice notice--info" aria-hidden="true" hidden></p>
+        <div role="alert">
+          <p id="error" class="notice notice--error" hidden></p>
+        </div>
       </form>
     </section>
 
     <section id="result-screen" class="screen result-panel" aria-labelledby="result-heading" hidden>
       <div class="result-toolbar">
         <div>
-          <h2 id="result-heading" class="result-title">Solution found</h2>
-          <div class="summary-grid" aria-live="polite">
+          <h2 id="result-heading" class="result-title" tabindex="-1">Solution found</h2>
+          <dl class="summary-grid">
             <div class="summary-item">
-              <span>Solve time</span>
-              <strong id="result-solve-seconds"></strong>
+              <dt>Solve time</dt>
+              <dd id="result-solve-seconds"></dd>
             </div>
             <div class="summary-item">
-              <span>Board</span>
-              <strong id="result-cell-count"></strong>
+              <dt>Board</dt>
+              <dd id="result-cell-count"></dd>
             </div>
             <div class="summary-item">
-              <span>Moves tried</span>
-              <strong id="result-moves-count"></strong>
+              <dt>Moves tried</dt>
+              <dd id="result-moves-count"></dd>
             </div>
             <div class="summary-item">
-              <span>Backtracks</span>
-              <strong id="result-backwards-moves"></strong>
+              <dt>Backtracks</dt>
+              <dd id="result-backwards-moves"></dd>
             </div>
             <div class="summary-item">
-              <span>Speed</span>
-              <strong><span id="result-moves-per-second"></span>/sec</strong>
+              <dt>Speed</dt>
+              <dd><span id="result-moves-per-second"></span>/sec</dd>
             </div>
-          </div>
+          </dl>
         </div>
 
         <button type="button" id="back-button">Back to options</button>
       </div>
 
-      <div class="board-shell">
-        <div id="board" role="grid" aria-label="Knight tour board"></div>
+      <div class="replay-bar" role="group" aria-label="Replay">
+        <p id="replay-position" class="replay-position"></p>
+        <div class="replay-buttons">
+          <button type="button" id="previous-move" class="button-secondary">Previous move</button>
+          <button type="button" id="play-toggle">Pause</button>
+          <button type="button" id="next-move" class="button-secondary">Next move</button>
+          <button type="button" id="show-all" class="button-secondary">Show all moves</button>
+        </div>
       </div>
+
+      <div id="board-shell" class="board-shell">
+        <div class="board-padding">
+          <table id="board"></table>
+        </div>
+      </div>
+
+      <details id="move-list-details" class="move-list">
+        <summary>Moves as a list</summary>
+        <ol id="move-list"></ol>
+      </details>
     </section>
+
+    <p id="live-status" class="visually-hidden" role="status"></p>
   </main>
 
   <footer class="profile-link-container">
     <a class="profile-link" href="https://www.marcosgimeno.com" target="_blank" rel="noopener noreferrer">
       <img src="images/profile-picture.gif" alt="" width="50" height="50" loading="lazy" decoding="async">
-      <span class="profile-link__text">by <strong>Marcos Gimeno</strong> with <span class="heart">&hearts;</span></span>
+      <span class="profile-link__text">by <strong>Marcos Gimeno</strong> with <span class="heart" aria-hidden="true">&hearts;</span><span class="visually-hidden">love (opens in a new tab)</span> <span aria-hidden="true">&nearr;</span></span>
     </a>
   </footer>
 
@@ -698,10 +979,16 @@
 
     const APP_LIMITS = Object.freeze({
       maxDimension: 100,
-      maxCells: 10000,
       maxSeconds: 300,
       maxReplayDelay: 5000
     });
+
+    const PAGE_TITLE = document.title;
+    const DEFAULT_REPLAY_DELAY_MS = 100;
+    const SMOOTH_BOARD_MAX_CELLS = 400;
+    const THINKING_ANNOUNCEMENT_INTERVAL_MS = 10000;
+    const ANNOUNCEMENT_DELAY_MS = 150;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const KNIGHT_DELTAS = Object.freeze([
       [-2, 1],
@@ -717,18 +1004,21 @@
     const elements = {};
     let activeWorker = null;
     let activeRunId = 0;
+    let isSolving = false;
     let replayTimerId = 0;
     let replayState = null;
     let thinkingStartedAt = 0;
     let thinkingTimerId = 0;
-    let activeCellElement = null;
+    let nextThinkingAnnouncementMs = 0;
+    let announcementTimerId = 0;
 
     document.addEventListener("DOMContentLoaded", init);
 
     function init() {
       cacheElements();
       bindEvents();
-      syncInputBounds();
+      initInputBounds();
+      setPreviewPlaying(!reducedMotion.matches);
     }
 
     function cacheElements() {
@@ -736,19 +1026,31 @@
         "algorithm",
         "back-button",
         "board",
+        "board-shell",
         "cancel-button",
         "error",
         "info",
+        "live-status",
         "maxProcessingTimeInSeconds",
+        "move-list",
+        "move-list-details",
+        "next-move",
         "numColumns",
         "numRows",
         "options-form",
+        "play-toggle",
+        "preview-source",
+        "preview-toggle",
+        "previous-move",
+        "replay-position",
         "result-backwards-moves",
         "result-cell-count",
+        "result-heading",
         "result-moves-count",
         "result-moves-per-second",
         "result-screen",
         "result-solve-seconds",
+        "show-all",
         "showSolutionDelay",
         "solve-button",
         "startColumnIndex",
@@ -762,13 +1064,68 @@
     function bindEvents() {
       elements.optionsForm.addEventListener("submit", (event) => {
         event.preventDefault();
-        startSolve();
+
+        if (!isSolving) {
+          startSolve();
+        }
+      });
+
+      // Errors appear when a field is committed and clear as soon as it is fixed.
+      elements.optionsForm.addEventListener("input", (event) => {
+        if (event.target.getAttribute("aria-invalid") === "true") {
+          updateFieldError(event.target);
+        }
+      });
+
+      elements.optionsForm.addEventListener("change", (event) => {
+        if (event.target.type !== "number") {
+          return;
+        }
+
+        const message = updateFieldError(event.target);
+        if (message) {
+          announce(message);
+        }
+      });
+
+      elements.numRows.addEventListener("input", syncInputBounds);
+      elements.numColumns.addEventListener("input", syncInputBounds);
+      elements.numRows.addEventListener("change", fitStartSquareToBoard);
+      elements.numColumns.addEventListener("change", fitStartSquareToBoard);
+
+      // Cancel and Back move focus here. Holding Enter on them must not start a new solve.
+      elements.solveButton.addEventListener("keydown", (event) => {
+        if (event.repeat) {
+          event.preventDefault();
+        }
       });
 
       elements.cancelButton.addEventListener("click", cancelSolve);
       elements.backButton.addEventListener("click", showStartScreen);
-      elements.numRows.addEventListener("input", syncInputBounds);
-      elements.numColumns.addEventListener("input", syncInputBounds);
+      elements.previewToggle.addEventListener("click", () => {
+        setPreviewPlaying(elements.previewSource.media === "all");
+      });
+      reducedMotion.addEventListener("change", () => {
+        setPreviewPlaying(!reducedMotion.matches);
+
+        if (reducedMotion.matches) {
+          pauseReplay();
+        }
+      });
+
+      elements.playToggle.addEventListener("click", toggleReplay);
+      elements.previousMove.addEventListener("click", () => stepReplay(-1));
+      elements.nextMove.addEventListener("click", () => stepReplay(1));
+      elements.showAll.addEventListener("click", showAllMoves);
+      elements.moveListDetails.addEventListener("toggle", renderMoveList);
+
+      new ResizeObserver(updateBoardScrolling).observe(elements.boardShell);
+    }
+
+    // Only one source matches at a time, so the GIF is not downloaded while the still frame is shown.
+    function setPreviewPlaying(isPlaying) {
+      elements.previewSource.media = isPlaying ? "not all" : "all";
+      elements.previewToggle.textContent = isPlaying ? "Pause animation" : "Play animation";
     }
 
     function startSolve() {
@@ -838,12 +1195,19 @@
       stopWorker();
       stopReplay();
       setSolvingState(false);
-      showError("Solve cancelled.");
+      showInfo("Solve cancelled.");
+      announce("Solve cancelled.");
     }
 
     function readOptions() {
-      if (!elements.optionsForm.reportValidity()) {
-        showError("Invalid options.");
+      const inputs = Array.from(elements.optionsForm.querySelectorAll('input[type="number"]'));
+      const invalidInputs = inputs.filter((input) => updateFieldError(input));
+
+      if (invalidInputs.length > 0) {
+        // Focus reads the field with its error, so a separate announcement would repeat it.
+        announce("");
+        hideNotice(elements.info);
+        invalidInputs[0].focus();
         return null;
       }
 
@@ -853,42 +1217,6 @@
       const startColumn = readInteger(elements.startColumnIndex);
       const seconds = readInteger(elements.maxProcessingTimeInSeconds);
       const replayDelayMs = readInteger(elements.showSolutionDelay);
-      const cellCount = rows * columns;
-
-      if (!Number.isInteger(rows) || rows < 1 || rows > APP_LIMITS.maxDimension) {
-        showError("Rows must be between 1 and " + APP_LIMITS.maxDimension + ".");
-        return null;
-      }
-
-      if (!Number.isInteger(columns) || columns < 1 || columns > APP_LIMITS.maxDimension) {
-        showError("Columns must be between 1 and " + APP_LIMITS.maxDimension + ".");
-        return null;
-      }
-
-      if (cellCount > APP_LIMITS.maxCells) {
-        showError("Board is too large. Max is " + APP_LIMITS.maxCells.toLocaleString() + " squares.");
-        return null;
-      }
-
-      if (!Number.isInteger(startRow) || startRow < 1 || startRow > rows) {
-        showError("Start row must be inside the board.");
-        return null;
-      }
-
-      if (!Number.isInteger(startColumn) || startColumn < 1 || startColumn > columns) {
-        showError("Start column must be inside the board.");
-        return null;
-      }
-
-      if (!Number.isInteger(seconds) || seconds < 1 || seconds > APP_LIMITS.maxSeconds) {
-        showError("Max thinking time must be between 1 and " + APP_LIMITS.maxSeconds + " seconds.");
-        return null;
-      }
-
-      if (!Number.isInteger(replayDelayMs) || replayDelayMs < 0 || replayDelayMs > APP_LIMITS.maxReplayDelay) {
-        showError("Delay between moves must be between 0 and " + APP_LIMITS.maxReplayDelay + " ms.");
-        return null;
-      }
 
       return {
         algorithm: elements.algorithm.value,
@@ -930,100 +1258,267 @@
       const cellCount = result.rows * result.columns;
 
       elements.resultSolveSeconds.textContent = formatSeconds(result.durationMs);
-      elements.resultCellCount.textContent = result.rows + "x" + result.columns + " = " + cellCount.toLocaleString();
+      elements.resultCellCount.textContent = result.rows + " \u00d7 " + result.columns + " = " + cellCount.toLocaleString();
       elements.resultMovesCount.textContent = result.totalMoves.toLocaleString();
       elements.resultBackwardsMoves.textContent = result.backtracks.toLocaleString();
       elements.resultMovesPerSecond.textContent = getMovesPerSecond(result.totalMoves, result.durationMs).toLocaleString();
 
       elements.startScreen.hidden = true;
       elements.resultScreen.hidden = false;
+      document.title = "Solution found - " + PAGE_TITLE;
 
-      if (options.replayDelayMs > 0) {
-        renderBoard(result, false);
-        startReplay(result, options.replayDelayMs);
+      const startsPlaying = options.replayDelayMs > 0 && !reducedMotion.matches;
+
+      renderBoard(result, !startsPlaying);
+      replayState = {
+        cells: Array.from(elements.board.querySelectorAll("tbody td")),
+        delayMs: options.replayDelayMs || DEFAULT_REPLAY_DELAY_MS,
+        isPlaying: false,
+        knightCell: null,
+        path: result.path,
+        columns: result.columns,
+        position: startsPlaying ? 0 : result.path.length
+      };
+
+      if (startsPlaying) {
+        goToMove(1, true);
+        playReplay();
       } else {
-        renderBoard(result, true);
+        updateReplayControls();
       }
+
+      announce("");
+      elements.resultHeading.focus();
     }
 
-    function renderBoard(result, showCellValues) {
+    // A native table gives screen readers row, column and cell navigation without custom key handling.
+    function renderBoard(result, showMoves) {
       const rows = result.rows;
       const columns = result.columns;
+      const cellCount = rows * columns;
       const markup = [];
 
-      elements.board.style.gridTemplateColumns = "repeat(" + (columns + 1) + ", var(--cell-size))";
-      elements.board.setAttribute("aria-label", "Knight tour board, " + rows + " rows by " + columns + " columns");
-      elements.board.setAttribute("aria-rowcount", String(rows));
-      elements.board.setAttribute("aria-colcount", String(columns));
+      elements.board.style.setProperty("--board-columns", String(columns + 1));
+      elements.board.dataset.digits = String(String(cellCount).length);
+      elements.board.classList.toggle("board--smooth", cellCount <= SMOOTH_BOARD_MAX_CELLS);
 
-      markup.push('<div class="cell cell--label cell--corner" aria-hidden="true"></div>');
+      markup.push(
+        '<caption><span class="visually-hidden">Knight\'s tour board, ' + rows + " rows by " + columns +
+        " columns. Each number is the order in which the knight visits that square.</span></caption>"
+      );
+      markup.push('<thead><tr><td class="cell cell--label cell--corner"></td>');
 
-      for (let column = 0; column < columns; column += 1) {
-        markup.push('<div class="cell cell--label" aria-hidden="true">' + (column + 1) + "</div>");
+      for (let column = 1; column <= columns; column += 1) {
+        markup.push('<th scope="col" class="cell cell--label"><span class="visually-hidden">Column </span>' + column + "</th>");
       }
+
+      markup.push("</tr></thead><tbody>");
 
       for (let row = 0; row < rows; row += 1) {
-        markup.push('<div class="cell cell--label" aria-hidden="true">' + (row + 1) + "</div>");
+        markup.push('<tr><th scope="row" class="cell cell--label"><span class="visually-hidden">Row </span>' + (row + 1) + "</th>");
 
         for (let column = 0; column < columns; column += 1) {
-          const cellId = getCellId(row, column, columns);
-          const step = result.grid[cellId];
           const darkClass = (row + column) % 2 === 0 ? "" : " cell--dark";
-          const usedClass = showCellValues ? " cell--used" : "";
-          const label = "Row " + (row + 1) + ", column " + (column + 1) + (showCellValues ? ", move " + step : "");
-          const value = showCellValues ? String(step) : "";
+          const usedClass = showMoves ? " cell--used" : "";
+          const value = showMoves ? result.grid[getCellId(row, column, columns)] : "";
 
-          markup.push(
-            '<div id="cell-' + cellId + '" class="cell' + darkClass + usedClass +
-            '" role="gridcell" aria-label="' + label + '">' + value + "</div>"
-          );
+          markup.push('<td class="cell' + darkClass + usedClass + '">' + value + "</td>");
         }
+
+        markup.push("</tr>");
       }
 
+      markup.push("</tbody>");
       elements.board.innerHTML = markup.join("");
     }
 
-    function startReplay(result, replayDelayMs) {
-      replayState = {
-        index: 0,
-        replayDelayMs,
-        result
-      };
+    // Moves the board to any position and only touches the squares that change.
+    function goToMove(target, showKnight) {
+      const { cells, path } = replayState;
 
-      showReplayStep();
+      if (replayState.knightCell) {
+        replayState.knightCell.classList.remove("cell--active");
+        replayState.knightCell.removeAttribute("aria-current");
+        replayState.knightCell = null;
+      }
+
+      for (let index = replayState.position; index < target; index += 1) {
+        const cell = cells[path[index]];
+        cell.textContent = String(index + 1);
+        cell.classList.add("cell--used");
+      }
+
+      for (let index = replayState.position - 1; index >= target; index -= 1) {
+        const cell = cells[path[index]];
+        cell.textContent = "";
+        cell.classList.remove("cell--used");
+      }
+
+      replayState.position = target;
+
+      if (showKnight) {
+        replayState.knightCell = cells[path[target - 1]];
+        replayState.knightCell.classList.add("cell--active");
+        replayState.knightCell.setAttribute("aria-current", "step");
+      }
+
+      updateReplayControls();
     }
 
-    function showReplayStep() {
-      if (!replayState) {
+    function updateReplayControls() {
+      const { isPlaying, knightCell, path, position } = replayState;
+      const total = path.length;
+      const isFinished = position === total;
+
+      elements.replayPosition.textContent = knightCell ? getPositionText() : "All " + total.toLocaleString() + " moves shown";
+      setButtonText(elements.playToggle, isPlaying ? "Pause" : isFinished ? "Replay" : "Play");
+      setButtonDisabled(elements.previousMove, position <= 1);
+      setButtonDisabled(elements.nextMove, isFinished);
+      setButtonDisabled(elements.showAll, isFinished && !knightCell);
+    }
+
+    // These run on every replay move. Writing only real changes keeps the focused button
+    // stable, so assistive technology has no reason to read it again.
+    function setButtonText(button, text) {
+      if (button.textContent !== text) {
+        button.textContent = text;
+      }
+    }
+
+    function setButtonDisabled(button, isDisabled) {
+      if (isButtonDisabled(button) !== isDisabled) {
+        button.setAttribute("aria-disabled", String(isDisabled));
+      }
+    }
+
+    function isButtonDisabled(button) {
+      return button.getAttribute("aria-disabled") === "true";
+    }
+
+    function getPositionText() {
+      return "Move " + replayState.position.toLocaleString() + " of " + replayState.path.length.toLocaleString() +
+        ": " + getSquareText(replayState.path[replayState.position - 1]);
+    }
+
+    function getSquareText(cellId) {
+      const row = Math.floor(cellId / replayState.columns) + 1;
+      const column = (cellId % replayState.columns) + 1;
+      return "row " + row + ", column " + column;
+    }
+
+    function toggleReplay() {
+      if (replayState.isPlaying) {
+        pauseReplay();
+        announce(getPositionText());
+        keepCellInView(replayState.knightCell);
         return;
       }
 
-      const cellId = replayState.result.path[replayState.index];
-      setActiveCell(cellId, replayState.index + 1);
-      replayState.index += 1;
-
-      if (replayState.index < replayState.result.path.length) {
-        replayTimerId = window.setTimeout(showReplayStep, replayState.replayDelayMs);
+      if (replayState.position === replayState.path.length) {
+        goToMove(1, true);
       }
+
+      announce("");
+      playReplay();
     }
 
-    function setActiveCell(cellId, step) {
-      if (activeCellElement) {
-        activeCellElement.classList.remove("cell--active");
-        activeCellElement.classList.add("cell--used");
-        activeCellElement.textContent = activeCellElement.dataset.step;
-      }
-
-      const nextCell = document.getElementById("cell-" + cellId);
-      if (!nextCell) {
+    function playReplay() {
+      if (replayState.position >= replayState.path.length) {
         return;
       }
 
-      nextCell.dataset.step = String(step);
-      nextCell.textContent = "";
-      nextCell.classList.add("cell--active");
-      nextCell.setAttribute("aria-label", nextCell.getAttribute("aria-label") + ", move " + step + ", current knight position");
-      activeCellElement = nextCell;
+      replayState.isPlaying = true;
+      updateReplayControls();
+      replayTimerId = window.setTimeout(showNextReplayMove, replayState.delayMs);
+    }
+
+    // Single moves are not announced here: at replay speed they would flood a screen reader.
+    function showNextReplayMove() {
+      goToMove(replayState.position + 1, true);
+
+      if (replayState.position < replayState.path.length) {
+        replayTimerId = window.setTimeout(showNextReplayMove, replayState.delayMs);
+        return;
+      }
+
+      pauseReplay();
+      announce("Replay finished. " + replayState.path.length.toLocaleString() + " moves.");
+    }
+
+    function pauseReplay() {
+      window.clearTimeout(replayTimerId);
+      replayTimerId = 0;
+
+      if (replayState && replayState.isPlaying) {
+        replayState.isPlaying = false;
+        updateReplayControls();
+      }
+    }
+
+    function stepReplay(offset) {
+      const target = replayState.position + offset;
+
+      if (target < 1 || target > replayState.path.length) {
+        return;
+      }
+
+      pauseReplay();
+      goToMove(target, true);
+      keepCellInView(replayState.knightCell);
+      announce(getPositionText());
+    }
+
+    function showAllMoves() {
+      if (isButtonDisabled(elements.showAll)) {
+        return;
+      }
+
+      pauseReplay();
+      goToMove(replayState.path.length, false);
+      announce(elements.replayPosition.textContent);
+    }
+
+    // Scrolls only the board, so the replay buttons stay where they are.
+    // The client size leaves out scrollbars, which would otherwise cover the knight.
+    function keepCellInView(cell) {
+      const shell = elements.boardShell;
+      const view = shell.getBoundingClientRect();
+      const square = cell.getBoundingClientRect();
+      const labelSize = cell.offsetWidth;
+      const left = Math.min(0, square.left - view.left - labelSize) ||
+        Math.max(0, square.right - view.left - shell.clientWidth);
+      const top = Math.min(0, square.top - view.top - labelSize) ||
+        Math.max(0, square.bottom - view.top - shell.clientHeight);
+
+      shell.scrollBy(left, top);
+    }
+
+    // A scrollable board must be reachable by keyboard. A board that fits should not add a tab stop.
+    function updateBoardScrolling() {
+      const shell = elements.boardShell;
+      const isScrollable = shell.scrollWidth > shell.clientWidth || shell.scrollHeight > shell.clientHeight;
+
+      if (isScrollable) {
+        shell.setAttribute("role", "region");
+        shell.setAttribute("aria-label", "Board, scrollable");
+        shell.tabIndex = 0;
+      } else {
+        shell.removeAttribute("role");
+        shell.removeAttribute("aria-label");
+        shell.removeAttribute("tabindex");
+      }
+    }
+
+    // Built on first open, so large boards do not pay for a list nobody reads.
+    function renderMoveList() {
+      if (!replayState || !elements.moveListDetails.open || elements.moveList.hasChildNodes()) {
+        return;
+      }
+
+      elements.moveList.innerHTML = Array.from(
+        replayState.path,
+        (cellId) => "<li>" + getSquareText(cellId) + "</li>"
+      ).join("");
     }
 
     function showStartScreen() {
@@ -1033,27 +1528,35 @@
       setSolvingState(false);
       hideNotice(elements.info);
       hideNotice(elements.error);
+      announce("");
       elements.resultScreen.hidden = true;
       elements.startScreen.hidden = false;
       elements.board.innerHTML = "";
+      elements.moveList.innerHTML = "";
+      elements.moveListDetails.open = false;
+      document.title = PAGE_TITLE;
+      elements.solveButton.focus();
     }
 
     function stopReplay() {
-      if (replayTimerId) {
-        window.clearTimeout(replayTimerId);
-      }
-
+      window.clearTimeout(replayTimerId);
       replayTimerId = 0;
       replayState = null;
-      activeCellElement = null;
     }
 
-    function setSolvingState(isSolving) {
-      elements.solveButton.disabled = isSolving;
-      elements.cancelButton.hidden = !isSolving;
+    function setSolvingState(solving) {
+      const cancelHadFocus = document.activeElement === elements.cancelButton;
 
-      if (!isSolving) {
+      isSolving = solving;
+      setButtonDisabled(elements.solveButton, solving);
+      elements.cancelButton.hidden = !solving;
+
+      if (!solving) {
         stopThinkingTimer();
+
+        if (cancelHadFocus) {
+          elements.solveButton.focus();
+        }
       }
     }
 
@@ -1253,41 +1756,84 @@
       return neighbors;
     }
 
-    function syncInputBounds() {
-      const rows = clampForBounds(readInteger(elements.numRows), 1, APP_LIMITS.maxDimension);
-      const columns = clampForBounds(readInteger(elements.numColumns), 1, APP_LIMITS.maxDimension);
-
-      elements.numRows.max = String(APP_LIMITS.maxDimension);
-      elements.numColumns.max = String(APP_LIMITS.maxDimension);
-      elements.maxProcessingTimeInSeconds.max = String(APP_LIMITS.maxSeconds);
-      elements.showSolutionDelay.max = String(APP_LIMITS.maxReplayDelay);
-      elements.startRowIndex.max = String(rows);
-      elements.startColumnIndex.max = String(columns);
-
-      clampInputValue(elements.startRowIndex, 1, rows);
-      clampInputValue(elements.startColumnIndex, 1, columns);
+    function initInputBounds() {
+      setInputMax(elements.numRows, APP_LIMITS.maxDimension);
+      setInputMax(elements.numColumns, APP_LIMITS.maxDimension);
+      setInputMax(elements.maxProcessingTimeInSeconds, APP_LIMITS.maxSeconds);
+      setInputMax(elements.showSolutionDelay, APP_LIMITS.maxReplayDelay);
+      syncInputBounds();
     }
 
-    function clampInputValue(input, min, max) {
+    function syncInputBounds() {
+      getBoardBounds().forEach(([sizeInput, startInput]) => {
+        if (!getFieldError(sizeInput)) {
+          setInputMax(startInput, readInteger(sizeInput));
+
+          // An error already on screen must match the new range.
+          if (startInput.getAttribute("aria-invalid") === "true") {
+            updateFieldError(startInput);
+          }
+        }
+      });
+    }
+
+    // Runs on change, not input: typing "12" passes through "1" and must not reset the start square.
+    function fitStartSquareToBoard() {
+      const changes = [];
+
+      getBoardBounds().forEach(([sizeInput, startInput]) => {
+        if (!getFieldError(sizeInput) && readInteger(startInput) > Number(startInput.max)) {
+          startInput.value = startInput.max;
+          updateFieldError(startInput);
+          changes.push(getLabelText(startInput) + " changed to " + startInput.value);
+        }
+      });
+
+      if (changes.length > 0) {
+        announce(changes.join(". ") + ", to fit the board.");
+      }
+    }
+
+    function getBoardBounds() {
+      return [
+        [elements.numRows, elements.startRowIndex],
+        [elements.numColumns, elements.startColumnIndex]
+      ];
+    }
+
+    function setInputMax(input, max) {
+      input.max = String(max);
+      document.getElementById(input.id + "-hint").textContent = input.min + " to " + input.max;
+    }
+
+    function getLabelText(input) {
+      return input.labels[0].textContent;
+    }
+
+    function getFieldError(input) {
       const value = readInteger(input);
 
-      if (!Number.isInteger(value)) {
-        return;
+      if (Number.isInteger(value) && value >= Number(input.min) && value <= Number(input.max)) {
+        return "";
       }
 
-      if (value < min) {
-        input.value = String(min);
-      } else if (value > max) {
-        input.value = String(max);
-      }
+      return getLabelText(input) + " must be a whole number from " + input.min + " to " + input.max + ".";
     }
 
-    function clampForBounds(value, min, max) {
-      if (!Number.isInteger(value)) {
-        return min;
+    function updateFieldError(input) {
+      const message = getFieldError(input);
+      const error = document.getElementById(input.id + "-error");
+
+      error.textContent = message;
+      error.hidden = !message;
+
+      if (message) {
+        input.setAttribute("aria-invalid", "true");
+      } else {
+        input.removeAttribute("aria-invalid");
       }
 
-      return Math.min(max, Math.max(min, value));
+      return message;
     }
 
     function readInteger(input) {
@@ -1299,6 +1845,18 @@
       return Number.isInteger(value) ? value : NaN;
     }
 
+    // One persistent live region. The delay merges bursts, so only the latest message is spoken.
+    function announce(message) {
+      window.clearTimeout(announcementTimerId);
+      elements.liveStatus.textContent = "";
+
+      if (message) {
+        announcementTimerId = window.setTimeout(() => {
+          elements.liveStatus.textContent = message;
+        }, ANNOUNCEMENT_DELAY_MS);
+      }
+    }
+
     function showInfo(message) {
       elements.info.textContent = message;
       elements.info.hidden = false;
@@ -1307,6 +1865,8 @@
     function startThinkingTimer() {
       stopThinkingTimer();
       thinkingStartedAt = performance.now();
+      nextThinkingAnnouncementMs = THINKING_ANNOUNCEMENT_INTERVAL_MS;
+      announce("Thinking.");
       updateThinkingTimer();
       thinkingTimerId = window.setInterval(updateThinkingTimer, 100);
     }
@@ -1316,8 +1876,13 @@
         return;
       }
 
-      const seconds = ((performance.now() - thinkingStartedAt) / 1000).toFixed(1);
-      showInfo("Thinking... (" + seconds + " seconds)");
+      const elapsedMs = performance.now() - thinkingStartedAt;
+      showInfo("Thinking... (" + (elapsedMs / 1000).toFixed(1) + " seconds)");
+
+      if (elapsedMs >= nextThinkingAnnouncementMs) {
+        announce("Still thinking. " + Math.round(elapsedMs / 1000) + " seconds.");
+        nextThinkingAnnouncementMs += THINKING_ANNOUNCEMENT_INTERVAL_MS;
+      }
     }
 
     function stopThinkingTimer() {
@@ -1332,9 +1897,9 @@
     function showError(message) {
       stopThinkingTimer();
       hideNotice(elements.info);
+      announce("");
       elements.error.textContent = message;
       elements.error.hidden = false;
-      elements.solveButton.disabled = false;
     }
 
     function hideNotice(element) {

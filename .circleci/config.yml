@@ -17,7 +17,7 @@ jobs:
   deploy:
     docker:
       - image: cimg/base:current
-    resource_class: arm.medium
+    resource_class: arm.medium.gen2
     working_directory: ~/<< pipeline.parameters.project-folder >>
     steps:
       - checkout
